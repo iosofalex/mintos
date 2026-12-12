@@ -224,12 +224,13 @@ function runView() {
   const opts = q.type === 'mc'
     ? `<div class="opts ${q.options.length === 2 ? 'two' : ''}">${q.options.map(o => { const cls = fb ? (o === q.answer ? 'right' : o === r.sel ? 'wrong' : 'dimmed') : r.sel === o ? 'sel' : r.removed.includes(o) ? 'gone' : '';
       return `<button class="opt ${cls}" data-a="opt" data-v="${esc(o)}" ${fb || r.removed.includes(o) ? 'disabled' : ''}>${esc(o)}</button>`; }).join('')}</div>`
-    : `<form class="numbox" data-f="check"><input id="num" inputmode="decimal" autocomplete="off" placeholder="?" value="${fb ? esc(r.sel) : ''}" ${fb ? 'disabled' : ''} class="${fb ? (r.ok ? 'right' : 'wrong') : ''}">${q.unit ? `<span>${q.unit}</span>` : ''}</form>`;
+    : `<form class="numbox" data-f="check"><input id="num" inputmode="decimal" autocomplete="off" placeholder="?" value="${fb ? esc(r.sel) : ''}" ${fb ? 'data-lock="1"' : ''} enterkeyhint="${fb ? 'next' : 'done'}" class="${fb ? (r.ok ? 'right' : 'wrong') : ''}">${q.unit ? `<span>${q.unit}</span>` : ''}<button class="btn ${fb ? (r.ok ? 'green' : 'red') : 'primary'} ok" aria-label="${fb ? 'Continuă' : 'Verifică'}">${fb ? '→' : '✓'}</button></form>`;
+  const fresh = r.shown !== r.i, opened = !r.wasOpen; r.shown = r.i; r.wasOpen = true;
   const st = me();
-  return `<div class="full run" style="--c:${r.color || '#7c4dff'}"><div class="run-top"><button class="x ${r.quit ? 'sure' : ''}" data-a="quitRun">${r.quit ? 'Ieși?' : '✕'}</button>
+  return `<div class="full run ${opened ? '' : 'still'}" style="--c:${r.color || '#7c4dff'}"><div class="run-top"><button class="x ${r.quit ? 'sure' : ''}" data-a="quitRun">${r.quit ? 'Ieși?' : '✕'}</button>
       <div class="bar"><i style="width:${(r.i + (fb ? 1 : 0)) / r.qs.length * 100}%"></i></div>
       ${test ? `<span class="chip" id="timer">⏱ 0:00</span>` : `<span class="chip combo ${r.combo >= 2 ? 'hot' : ''}">🔥 ${r.combo}</span>`}</div>
-    <div class="qwrap" data-k="${r.i}"><small class="qno">${test ? '📝 Test · ' : ''}Întrebarea ${r.i + 1} din ${r.qs.length}</small>
+    <div class="qwrap ${fresh ? '' : 'still'}" data-k="${r.i}"><small class="qno">${test ? '📝 Test · ' : ''}Întrebarea ${r.i + 1} din ${r.qs.length}</small>
       <div class="q">${q.q}</div>${q.fig ? `<div class="figbox">${q.fig}</div>` : ''}${opts}</div>
     ${fb ? `<div class="fb ${r.ok ? 'ok' : 'no'}"><div class="fb-h"><b>${r.ok ? pickMsg(true) : pickMsg(false)}</b>${avatarSVG(st.avatar, 'av-fb ' + (r.ok ? 'jump' : 'sad'))}</div>${r.ok ? '' : `<p>Răspuns corect: <u>${esc(answerText(q))}</u></p>`}${q.explain ? `<p>${q.explain}</p>` : ''}
         <button class="btn big ${r.ok ? 'green' : 'red'}" data-a="next">Continuă</button></div>`
@@ -294,11 +295,13 @@ export function render() {
   else if (role === 'parent') html = parentView(ui);
   else html = authView();
   const keep = root.querySelector('.view')?.scrollTop, prevTab = root.querySelector('.view')?.dataset.tab;
+  const oq = root.querySelector('.qwrap'), qKeep = oq?.scrollTop, qK = oq?.dataset.k;
   root.className = role === 'parent' ? 'app parent' : 'app';
   root.innerHTML = html;
   const v = root.querySelector('.view');
   if (v && keep && prevTab === v.dataset.tab) v.scrollTop = keep;
-  const n = document.getElementById('num'); if (n && !n.disabled) n.focus();
+  const nq = root.querySelector('.qwrap'); if (nq && qKeep && nq.dataset.k === qK) nq.scrollTop = qKeep;
+  const n = document.getElementById('num'); if (n) { n.focus({ preventScroll: true }); if (!n.dataset.lock) n.scrollIntoView({ block: 'nearest' }); }
   root.querySelector('[autofocus]')?.focus();
 }
 setInterval(() => { const t = document.getElementById('timer'), r = ui.run; if (t && r) { const s = Math.round((Date.now() - r.start) / 1000); t.textContent = `⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; } }, 1000);
@@ -345,7 +348,11 @@ const A = {
     const nx = G.nextLesson(st);
     startRun({ mode: 'quick', key: 'quick', title: 'Antrenament fulger', color: '#ffb703', gens: gens.length ? shuffle(gens).slice(0, 5) : nx ? nx.l.gens : [], n: 5 }); return false;
   },
-  opt: d => { const r = ui.run; if (r.state !== 'ask') return false; r.sel = d.v; r.quit = false; beep('tap'); },
+  opt: d => { const r = ui.run; if (r.state !== 'ask') return false; r.sel = d.v; beep('tap');
+    if (r.quit) { r.quit = false; return; }
+    root.querySelectorAll('.run .opt').forEach(b => b.classList.toggle('sel', b.dataset.v === d.v));
+    const c = root.querySelector('.run [data-a=check]'); if (c) c.disabled = false;
+    return false; },
   fifty: () => { const r = ui.run, q = r.qs[r.i], st = me(); if (st.coins < 5 || r.removed.length) return false; st.coins -= 5; save(); r.removed = shuffle(q.options.filter(o => o !== q.answer)).slice(0, q.options.length - 2); if (r.removed.includes(r.sel)) r.sel = null; },
   check: () => { doCheck(); return false; },
   next: () => { nextQ(); return false; },
@@ -365,7 +372,7 @@ function login(s) { db.session = { role: 'student', id: s.id }; save(); ui.tab =
 const F = {
   newStudent: f => { if (!f.name.trim()) return; login(G.newStudent(f)); toast('Bine ai venit! Ai primit 30 ' + COIN + ' de start 🎁'); },
   studentPass: f => { const s = G.student(ui.auth.id); if (G.checkPass(s, f.pass)) login(s); else toast('Parolă greșită 🙈'); },
-  check: () => { doCheck(); return false; },
+  check: () => { if (ui.run?.state === 'fb') nextQ(); else doCheck(); return false; },
   ...parentForms({ ui, render, toast }),
 };
 
@@ -380,6 +387,14 @@ document.addEventListener('submit', e => {
   const fn = F[f.dataset.f]; if (fn && fn(Object.fromEntries(new FormData(f)), f) !== false) render();
 });
 document.addEventListener('change', e => { const el = e.target.closest('[data-c]'); if (el && parentChange({ ui, render, toast }, el) !== false) render(); });
+// butoanele din rundă nu iau focusul de pe câmpul de răspuns, deci tastatura rămâne deschisă
+document.addEventListener('mousedown', e => { if (document.activeElement?.id === 'num' && e.target.closest('.run button')) e.preventDefault(); });
+document.addEventListener('beforeinput', e => { if (e.target.dataset?.lock) e.preventDefault(); });
+// când apare tastatura, aplicația se micșorează la zona vizibilă: butoanele rămân deasupra tastaturii
+if (window.visualViewport) {
+  const fit = () => { const vv = window.visualViewport, kb = window.innerHeight - vv.height > 120; document.documentElement.style.setProperty('--kbh', kb ? vv.height + 'px' : ''); document.documentElement.classList.toggle('kb', kb); if (kb) window.scrollTo(0, 0); };
+  window.visualViewport.addEventListener('resize', fit); window.visualViewport.addEventListener('scroll', fit);
+}
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || !ui.run || e.target.id === 'num') return;
   if (ui.run.state === 'fb') nextQ(); else if (ui.run.sel != null) doCheck();

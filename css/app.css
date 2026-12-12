@@ -330,3 +330,12 @@ input, select, textarea { font-size: 16px !important; -webkit-user-select: text;
 .auth.role .btn.ghost { background: rgba(255, 255, 255, .16); color: #fff; border-color: transparent; box-shadow: 0 3px 0 rgba(0, 0, 0, .2); }
 .auth .feat { margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .floaters i, .role-art span { animation: none; } }
+
+/* runda de exerciții: fără „refresh” la fiecare apăsare, tastatura rămâne deschisă */
+.full.still, .qwrap.still { animation: none; }
+.numbox input { font-size: 1.7rem !important; min-width: 0; flex: 0 1 190px; }
+.numbox .ok { width: 58px; height: 58px; padding: 0; border-radius: 18px; font-size: 1.5rem; flex-shrink: 0; }
+html.kb .app { height: calc(var(--kbh) - env(safe-area-inset-top, 0px)) !important; border-radius: 0; }
+html.kb .run .figbox svg { max-height: 26vh; }
+html.kb .run-bottom, html.kb .fb { padding-bottom: 10px; }
+html.kb .fb .av-fb { display: none; }
