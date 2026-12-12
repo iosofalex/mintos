@@ -83,11 +83,11 @@ function authView() {
       <label>Ce îți place? <small>(opțional)</small><input name="about" maxlength="40" placeholder="ex.: fotbal, jocuri, desen" autocomplete="off"></label>
       <label>Parolă <small>(opțional — poți lăsa gol)</small><input name="pass" type="password" maxlength="20" placeholder="fără parolă" autocomplete="new-password"></label>
       <button class="btn primary big">Hai să începem! 🚀</button>
-      <button type="button" class="btn ghost" data-a="authMode" data-mode="pick">Înapoi</button></form></div>`;
+      <button type="button" class="btn ghost" data-a="authMode" data-mode="role">Înapoi</button></form></div>`;
   if (a.mode === 'pass') { const s = G.student(a.id); return `<div class="auth">${logo}
     <form class="card form center" data-f="studentPass">${avatarSVG(s.avatar, 'av-md')}<h2>Salut, ${esc(s.name)}!</h2>
       <label>Parola ta<input name="pass" type="password" required autofocus autocomplete="current-password"></label>
-      <button class="btn primary big">Intră</button><button type="button" class="btn ghost" data-a="authMode" data-mode="pick">Înapoi</button></form></div>`; }
+      <button class="btn primary big">Intră</button><button type="button" class="btn ghost" data-a="authMode" data-mode="role">Înapoi</button></form></div>`; }
   if (a.mode === 'parent') return `<div class="auth">${logo}
     <form class="card form" data-f="parentAuth"><h2>Zona părinților 👨‍👩‍👧</h2>
       ${db.parent ? `<p class="muted">Bine ai revenit, ${esc(db.parent.name)}!</p>` : `<p class="muted">Creează contul de părinte. De aici vezi progresul, deblochezi capitole, trimiți misiuni și adaugi materii noi.</p>
@@ -98,8 +98,7 @@ function authView() {
       ${db.parent ? '' : `<ul class="feat">${li('📊', '<b>Vezi progresul</b>: stele, note, timp lucrat și lecțiile cu probleme.')}${li('🔓', '<b>Deblochezi capitole</b> ca să fie în pas cu ce face la școală.')}${li('📬', '<b>Trimiți misiuni</b> cu exerciții și recompensă.')}${li('🎁', '<b>Stabilești premii reale</b> pe care le câștigă cu cuburi.')}</ul>`}</div>`;
   if (a.mode === 'pick') return `<div class="auth">${logo}
     <h2 class="who">Cine învață azi?</h2>
-    <div class="profiles">${db.students.map(s => `<button class="profile" data-a="pickStudent" data-id="${s.id}">${avatarSVG(s.avatar, 'av-md')}<b>${esc(s.name)}</b><small>Nivel ${G.level(s.xp)} · ${s.pass ? '🔒' : esc(s.clasa)}</small></button>`).join('')}
-      <button class="profile add" data-a="authMode" data-mode="new"><span class="plus">+</span><b>Elev nou</b><small>creează profil</small></button></div>
+    <div class="profiles">${db.students.map(s => `<button class="profile" data-a="pickStudent" data-id="${s.id}">${avatarSVG(s.avatar, 'av-md')}<b>${esc(s.name)}</b><small>Nivel ${G.level(s.xp)} · ${s.pass ? '🔒' : esc(s.clasa)}</small></button>`).join('')}</div>
     <div class="auth-links"><button class="btn ghost" data-a="authMode" data-mode="role">← Înapoi</button></div></div>`;
   // primul ecran: cine ești?
   const kid = db.students[0], syms = ['+', '−', '×', '÷', 'π', '△', '%', '=', '∠', '√'];
@@ -308,7 +307,7 @@ setInterval(() => { const t = document.getElementById('timer'), r = ui.run; if (
 const lessonRun = key => { const { s, c, l } = G.find(key); return { mode: 'practice', key, title: l.title, color: s.color, gens: l.gens, n: Math.min(8, l.max || 8) }; };
 const A = {
   authMode: d => { ui.auth = { mode: d.mode }; },
-  roleKid: () => { ui.auth = { mode: db.students.length ? 'pick' : 'new' }; },
+  roleKid: () => { const n = db.students.length; if (n === 1) A.pickStudent({ id: db.students[0].id }); else ui.auth = { mode: n ? 'pick' : 'new' }; },
   introNav: d => { ui.intro.i += +d.d; },
   introDone: () => { ui.intro = null; db.settings.seenIntro = true; save(); },
   openIntro: d => { ui.intro = { i: +d.i }; },
