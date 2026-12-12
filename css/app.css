@@ -303,3 +303,30 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { overscroll-behavior: none; position: fixed; inset: 0; width: 100%; }
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 input, select, textarea { font-size: 16px !important; -webkit-user-select: text; user-select: text; }
+
+/* primul ecran: elev sau părinte */
+.auth.role { position: relative; overflow: hidden auto; color: #fff; gap: 16px; padding-top: 28px;
+  background: radial-gradient(620px 380px at 50% -60px, #a98bff 0%, transparent 70%), radial-gradient(420px 300px at 100% 100%, #ff5c8a55, transparent 70%), linear-gradient(170deg, #6a3df0 0%, #4a1fc9 55%, #2b1680 100%); }
+.auth.role > * { position: relative; z-index: 1; }
+.floaters { position: absolute !important; inset: 0; z-index: 0 !important; pointer-events: none; }
+.floaters i { position: absolute; font-style: normal; font-weight: 900; color: #fff; opacity: .13; animation: floaty calc(5s + var(--i) * .7s) ease-in-out infinite; animation-delay: calc(var(--i) * -.9s); }
+@keyframes floaty { 50% { transform: translateY(-18px) rotate(14deg); } }
+.role-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; margin-top: 6px; }
+.role-hero .logo-cube { width: 96px; height: 96px; border-radius: 26px; box-shadow: 0 8px 0 #2a1285, 0 22px 44px rgba(0, 0, 0, .35); }
+.role-hero h1 { font-size: 3rem; font-weight: 900; letter-spacing: -1.5px; line-height: 1; margin-top: 12px; text-shadow: 0 4px 0 rgba(0, 0, 0, .18); } .role-hero h1 span { color: var(--gold); }
+.role-hero p { font-weight: 800; opacity: .85; letter-spacing: .3px; }
+.auth.role .who { font-size: 1.25rem; margin-top: 4px; opacity: .95; }
+.roles { display: flex; flex-direction: column; gap: 16px; }
+.role-card { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 14px; text-align: left; padding: 14px 16px 14px 12px; border-radius: 28px; background: #fff; color: var(--ink);
+  box-shadow: 0 8px 0 rgba(0, 0, 0, .22), 0 20px 40px rgba(0, 0, 0, .25); border: 3px solid #fff; transition: transform .12s, box-shadow .12s; animation: fadeUp .45s ease both; }
+.role-card.par { animation-delay: .1s; }
+.role-card:active { transform: translateY(6px); box-shadow: 0 2px 0 rgba(0, 0, 0, .22), 0 8px 18px rgba(0, 0, 0, .2); }
+.role-card b { display: block; font-size: 1.35rem; font-weight: 900; line-height: 1.15; } .role-card small { color: var(--muted); font-weight: 700; font-size: .86rem; line-height: 1.25; display: block; margin-top: 3px; }
+.role-art { width: 96px; height: 104px; border-radius: 22px; display: grid; place-items: center; overflow: hidden; }
+.role-card.kid .role-art { background: linear-gradient(180deg, #d9ccff, #b79cff); } .role-card.par .role-art { background: linear-gradient(180deg, #ffe7a8, #ffc531); }
+.role-art span { font-size: 3.2rem; animation: bob 2.4s ease-in-out infinite; } .role-art svg { width: 78px; height: auto; }
+.role-card .go { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; color: #fff; font-size: .95rem; }
+.role-card.kid .go { background: var(--violet); box-shadow: 0 4px 0 var(--violet-d); } .role-card.par .go { background: var(--gold); color: #4a3300; box-shadow: 0 4px 0 var(--gold-d); }
+.auth.role .btn.ghost { background: rgba(255, 255, 255, .16); color: #fff; border-color: transparent; box-shadow: 0 3px 0 rgba(0, 0, 0, .2); }
+.auth .feat { margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) { .floaters i, .role-art span { animation: none; } }

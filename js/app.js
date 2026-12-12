@@ -6,7 +6,7 @@ import { parentView, parentActions, parentForms, parentChange } from './parent.j
 
 const root = document.getElementById('app');
 export const ui = {
-  auth: { mode: 'pick' }, tab: 'home', subj: 'mate', sheet: null, theory: null, run: null, result: null, shop: null,
+  auth: { mode: 'role' }, tab: 'home', subj: 'mate', sheet: null, theory: null, run: null, result: null, shop: null,
   ptab: 'progres', pStudent: null, pEdit: {}, mform: {}, toast: null,
 };
 const me = () => G.current();
@@ -94,13 +94,23 @@ function authView() {
       <label>Numele tău<input name="name" required maxlength="24" autocomplete="off"></label>`}
       <label>Parolă<input name="pass" type="password" required minlength="3" autocomplete="${db.parent ? 'current-password' : 'new-password'}"></label>
       <button class="btn primary big">${db.parent ? 'Intră' : 'Creează contul'}</button>
-      <button type="button" class="btn ghost" data-a="authMode" data-mode="pick">Înapoi</button></form></div>`;
-  return `<div class="auth">${logo}
+      <button type="button" class="btn ghost" data-a="authMode" data-mode="role">Înapoi</button></form>
+      ${db.parent ? '' : `<ul class="feat">${li('📊', '<b>Vezi progresul</b>: stele, note, timp lucrat și lecțiile cu probleme.')}${li('🔓', '<b>Deblochezi capitole</b> ca să fie în pas cu ce face la școală.')}${li('📬', '<b>Trimiți misiuni</b> cu exerciții și recompensă.')}${li('🎁', '<b>Stabilești premii reale</b> pe care le câștigă cu cuburi.')}</ul>`}</div>`;
+  if (a.mode === 'pick') return `<div class="auth">${logo}
     <h2 class="who">Cine învață azi?</h2>
     <div class="profiles">${db.students.map(s => `<button class="profile" data-a="pickStudent" data-id="${s.id}">${avatarSVG(s.avatar, 'av-md')}<b>${esc(s.name)}</b><small>Nivel ${G.level(s.xp)} · ${s.pass ? '🔒' : esc(s.clasa)}</small></button>`).join('')}
       <button class="profile add" data-a="authMode" data-mode="new"><span class="plus">+</span><b>Elev nou</b><small>creează profil</small></button></div>
-    <div class="auth-links"><button class="btn ghost" data-a="authMode" data-mode="parent">👨‍👩‍👧 Zona părinților</button><button class="btn ghost" data-a="openIntro" data-i="3">📲 Pune pe ecran</button></div>
-    <button class="link" data-a="openIntro" data-i="0">Ce face aplicația?</button></div>`;
+    <div class="auth-links"><button class="btn ghost" data-a="authMode" data-mode="role">← Înapoi</button></div></div>`;
+  // primul ecran: cine ești?
+  const kid = db.students[0], syms = ['+', '−', '×', '÷', 'π', '△', '%', '=', '∠', '√'];
+  return `<div class="auth role"><div class="floaters" aria-hidden="true">${syms.map((x, i) => `<i style="--i:${i};left:${(i * 37 + 5) % 90}%;top:${(i * 53 + 7) % 88}%;font-size:${1.6 + (i * 7 % 4) * .7}rem">${x}</i>`).join('')}</div>
+    <div class="role-hero"><img class="logo-cube" src="icons/icon.svg" alt=""><h1>Min<span>tos</span></h1><p>Școala ca un joc</p></div>
+    <h2 class="who">Cine ești?</h2>
+    <div class="roles">
+      <button class="role-card kid" data-a="roleKid"><div class="role-art">${avatarSVG(kid ? kid.avatar : {}, 'av-md bounce')}</div><div><b>Sunt elev</b><small>${kid && db.students.length === 1 ? `Hai, ${esc(kid.name)}! Lecții, exerciții și teste` : 'Lecții, exerciții, teste și recompense'}</small></div><span class="go">▶</span></button>
+      <button class="role-card par" data-a="authMode" data-mode="parent"><div class="role-art"><span>👨‍👩‍👧</span></div><div><b>Sunt părinte</b><small>Progres, deblocări, misiuni și premii</small></div><span class="go">▶</span></button>
+    </div>
+    <div class="auth-links"><button class="btn ghost" data-a="openIntro" data-i="3">📲 Pune pe ecran</button><button class="btn ghost" data-a="openIntro" data-i="0">Ce face aplicația?</button></div></div>`;
 }
 
 /* ───────── Elev: cadru ───────── */
@@ -298,12 +308,13 @@ setInterval(() => { const t = document.getElementById('timer'), r = ui.run; if (
 const lessonRun = key => { const { s, c, l } = G.find(key); return { mode: 'practice', key, title: l.title, color: s.color, gens: l.gens, n: Math.min(8, l.max || 8) }; };
 const A = {
   authMode: d => { ui.auth = { mode: d.mode }; },
+  roleKid: () => { ui.auth = { mode: db.students.length ? 'pick' : 'new' }; },
   introNav: d => { ui.intro.i += +d.d; },
   introDone: () => { ui.intro = null; db.settings.seenIntro = true; save(); },
   openIntro: d => { ui.intro = { i: +d.i }; },
   install: () => { const e = installEvt; if (!e) return false; installEvt = null; e.prompt(); e.userChoice.finally(() => render()); return false; },
   pickStudent: d => { const s = G.student(d.id); if (s.pass) ui.auth = { mode: 'pass', id: s.id }; else login(s); },
-  logout: () => { db.session = null; save(); Object.assign(ui, { auth: { mode: 'pick' }, tab: 'home', run: null, result: null, sheet: null, shop: null, theory: null }); },
+  logout: () => { db.session = null; save(); Object.assign(ui, { auth: { mode: 'role' }, tab: 'home', run: null, result: null, sheet: null, shop: null, theory: null }); },
   tab: d => { ui.tab = d.tab; root.querySelector('.view')?.scrollTo(0, 0); },
   subj: d => { ui.subj = d.id; },
   sound: () => { db.settings.sound = !db.settings.sound; save(); beep('ok'); },
