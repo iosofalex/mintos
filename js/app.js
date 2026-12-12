@@ -133,7 +133,7 @@ function homeTab(st) {
       <div class="lvl"><b>Nivel ${lv}</b><span>${st.xp - a} / ${b - a} XP</span></div>${bar((st.xp - a) / (b - a), '#ffe14d')}
       <small class="rank">${G.rank(lv)} · la nivelul următor: +25 ${COIN}</small></div>
     <button class="hero-av" data-a="openShop">${avatarSVG(st.avatar, 'av-lg bounce')}<span class="platform"></span></button></section>
-  ${nx ? `<button class="card continue" style="--c:${nx.s.color}" data-a="openLesson" data-key="${G.lsKey(nx.s, nx.c, nx.l)}"><span class="big-emoji">${nx.c.emoji}</span><span><small>Continuă aventura · ${esc(nx.s.name)}</small><b>${esc(nx.l.title)}</b><em>${esc(nx.c.name)}</em></span><span class="go">▶</span></button>` : `<div class="card center"><b>🎉 Ai deschis tot ce era disponibil!</b><p class="muted">Dă testele ca să deblochezi capitolele următoare sau reia lecțiile pentru 3 stele.</p></div>`}
+  ${nx ? `<button class="card continue" style="--c:${nx.s.color}" data-a="openLesson" data-key="${G.lsKey(nx.s, nx.c, nx.l)}"><span class="big-emoji">${nx.c.emoji}</span><span><small>Următoarea lecție · ${esc(nx.s.name)}</small><b>${esc(nx.l.title)}</b><em>${esc(nx.c.name)}</em></span><span class="cta">Începe ▶</span></button>` : `<div class="card center"><b>🎉 Ai deschis tot ce era disponibil!</b><p class="muted">Dă testele ca să deblochezi capitolele următoare sau reia lecțiile pentru 3 stele.</p></div>`}
   ${missions.length ? `<h3 class="sec">📬 Misiuni de la ${esc(db.parent?.name || 'părinte')}</h3>${missions.map(m => `<button class="card mission" data-a="startMission" data-id="${m.id}"><span class="big-emoji">📬</span><span><b>${esc(m.title)}</b><em>${m.count} exerciții · recompensă ${m.reward} ${COIN}</em></span><span class="go">▶</span></button>`).join('')}` : ''}
   <h3 class="sec">🎯 Misiunile zilei</h3>
   <div class="card quests">${quests.map(q => { const d = G.questInfo(q), done = q.p >= d.g; return `<div class="quest ${q.claimed ? 'claimed' : ''}"><span class="q-emoji">${d.emoji}</span><div><b>${d.label}</b>${bar(q.p / d.g, done ? '#22c55e' : '')}<small>${Math.min(q.p, d.g)} / ${d.g}</small></div>
@@ -142,24 +142,28 @@ function homeTab(st) {
   ${db.rewards.length ? `<button class="card quick gift" data-a="tab" data-tab="progress"><span class="big-emoji">🎁</span><span><b>Premii adevărate</b><em>Strânge cuburi și schimbă-le pe premii de la părinți</em></span><span class="go">▶</span></button>` : ''}`;
 }
 
-const subjChips = () => `<div class="subj-chips">${G.subjects().map(s => `<button class="${ui.subj === s.id ? 'on' : ''}" style="--c:${s.color}" data-a="subj" data-id="${s.id}">${s.emoji} ${esc(s.name)}</button>`).join('')}</div>`;
+const subjChips = () => `<div class="subj-chips">${G.subjects().map(s => `<button class="${ui.subj === s.id ? 'on' : ''}" style="--c:${s.color}" data-a="subj" data-id="${s.id}"><i>${s.emoji}</i>${esc(s.name)}</button>`).join('')}</div>`;
 const curSubject = () => G.subject(ui.subj) || G.subjects()[0];
 
 function learnTab(st) {
   const s = curSubject(), nx = G.nextLesson(st, s.id), nxKey = nx ? G.lsKey(nx.s, nx.c, nx.l) : null;
-  const OFF = [0, 56, 84, 56, 0, -56, -84, -56]; let n = 0;
   if (!s.chapters.length) return subjChips() + `<div class="card center"><p>Materia nu are încă niciun capitol. Roagă un părinte să adauge exerciții! 🙂</p></div>`;
-  return subjChips() + `<div class="prog-line" style="--c:${s.color}"><b>${Math.round(G.subjectProgress(st, s) * 100)}%</b>${bar(G.subjectProgress(st, s), s.color)}</div>` +
+  return subjChips() + `<div class="prog-line" style="--c:${s.color}"><span>Progres la ${esc(s.name)}</span><b>${Math.round(G.subjectProgress(st, s) * 100)}%</b>${bar(G.subjectProgress(st, s), s.color)}</div>` +
     s.chapters.map((c, ci) => {
       const open = G.lessonOpen(st, s, ci, 0), tOpen = G.testOpen(st, s, ci), tk = G.chKey(s, c), best = G.testBest(st, tk);
-      const nodes = c.lessons.map((l, li) => {
+      const doneN = c.lessons.filter(l => G.stars(st, G.lsKey(s, c, l)) >= 1).length;
+      const steps = c.lessons.map((l, li) => {
         const key = G.lsKey(s, c, l), o = G.lessonOpen(st, s, ci, li), sn = G.stars(st, key), cur = key === nxKey;
-        return `<div class="node-row" style="--x:${OFF[n++ % 8]}px">${cur ? `<span class="here">${avatarSVG(st.avatar, 'av-sm walk')}</span>` : ''}
-          <button class="node ${o ? (sn ? 'done' : 'open') : 'locked'} ${cur ? 'cur' : ''}" style="--c:${s.color}" data-a="openLesson" data-key="${key}" aria-label="${esc(l.title)}">${o ? (sn ? '★' : li + 1) : '🔒'}</button>
-          <span class="node-lbl"><b>${esc(l.title)}</b>${sn ? starRow(sn) : ''}</span></div>`;
+        const info = !o ? 'Se deschide după lecția dinainte' : sn === 3 ? 'Terminată perfect!' : sn ? 'Terminată · reia pentru 3 stele' : cur ? 'Aici ai rămas' : 'Deschisă';
+        return `<button class="step ${o ? (sn ? 'done' : 'open') : 'locked'} ${cur ? 'cur' : ''}" style="--c:${s.color}" data-a="openLesson" data-key="${key}">
+          <span class="node">${o ? (sn ? '★' : li + 1) : '🔒'}</span>
+          <span class="step-txt"><small>Lecția ${li + 1}</small><b>${esc(l.title)}</b><em>${info}</em></span>
+          ${cur ? `<span class="cta">Începe ▶</span><span class="here">${avatarSVG(st.avatar, 'av-sm walk')}</span>` : sn ? starRow(sn) : ''}</button>`;
       }).join('');
-      return `<section class="world ${open ? '' : 'closed'}"><div class="world-h" style="--c:${s.color};--c2:${s.color2}"><span class="big-emoji">${c.emoji}</span><div><small>Lumea ${ci + 1}${c.world && c.world !== c.name ? ' · ' + esc(c.world) : ''}</small><b>${esc(c.name)}</b></div>${open ? '' : '<span class="lock">🔒</span>'}</div>
-        <div class="path">${nodes}<div class="node-row" style="--x:${OFF[n++ % 8]}px"><button class="node boss ${tOpen ? (best >= 5 ? 'done' : 'open') : 'locked'}" data-a="startTest" data-key="${tk}" aria-label="Test ${esc(c.name)}">${tOpen ? '🏆' : '🔒'}</button><span class="node-lbl"><b>Test: ${esc(c.name)}</b>${best ? `<span class="nota n${best >= 9 ? 'a' : best >= 5 ? 'b' : 'c'}">Nota ${best}</span>` : ''}</span></div></div></section>`;
+      const tInfo = !tOpen ? 'Se deschide după toate lecțiile' : best ? (best >= 5 ? 'Trecut! Poți încerca o notă mai mare' : 'Mai încearcă: ai nevoie de nota 5') : '10 întrebări · nota 5 deschide lumea următoare';
+      return `<section class="world ${open ? '' : 'closed'}"><div class="world-h" style="--c:${s.color};--c2:${s.color2}"><span class="big-emoji">${c.emoji}</span><div><small>Lumea ${ci + 1}${c.world && c.world !== c.name ? ' · ' + esc(c.world) : ''}</small><b>${esc(c.name)}</b></div>${open ? `<span class="wcount">${doneN}/${c.lessons.length}<small>lecții</small></span>` : '<span class="lock">🔒</span>'}</div>
+        <div class="steps">${steps}<button class="step boss ${tOpen ? (best >= 5 ? 'done' : 'open') : 'locked'}" data-a="startTest" data-key="${tk}"><span class="node">${tOpen ? '🏆' : '🔒'}</span>
+          <span class="step-txt"><small>Test de capitol</small><b>Test: ${esc(c.name)}</b><em>${tInfo}</em></span>${best ? `<span class="nota n${best >= 9 ? 'a' : best >= 5 ? 'b' : 'c'}">Nota ${best}</span>` : tOpen ? '<span class="cta gold">Start ▶</span>' : ''}</button></div></section>`;
     }).join('');
 }
 
